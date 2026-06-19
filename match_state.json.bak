@@ -1,0 +1,160 @@
+{
+  "app_language": "en",
+  "overlay_mode": "tournament",
+  "scrims": {
+    "format_type": "killer",
+    "pugs": false,
+    "balance": "",
+    "opponent": "",
+    "killer": "",
+    "player_nick": "",
+    "show_overlay": true
+  },
+  "scrims_style": {
+    "opponent_border": false,
+    "opponent_border_color": "#ffffff",
+    "opponent_border_opacity": 0.18,
+    "opponent_fill_color": "#ffffff",
+    "opponent_fill_opacity": 0.04
+  },
+  "scrims_text_scale": {
+    "format": 1.0,
+    "balance": 1.0,
+    "opponent": 1.0
+  },
+  "rotation_plate_hidden_scrims_only": false,
+  "language": "en",
+  "tournament": "q",
+  "bo_format": 1,
+  "show_picks": true,
+  "show_all_killers": false,
+  "label_case": "title",
+  "match_started": false,
+  "teams": {
+    "a": {
+      "name": "Команда A",
+      "color": "#c0392b",
+      "use_color": true,
+      "roster": []
+    },
+    "b": {
+      "name": "Команда B",
+      "color": "#2980b9",
+      "use_color": true,
+      "roster": []
+    }
+  },
+  "sets": [
+    {
+      "killer": "",
+      "picked_by": null,
+      "first": "a",
+      "winner": null,
+      "replay": false,
+      "a": {
+        "player": "",
+        "full_wipe": false,
+        "stages": 0,
+        "fresh": 0,
+        "gens": 0,
+        "entered": false
+      },
+      "b": {
+        "player": "",
+        "full_wipe": false,
+        "stages": 0,
+        "fresh": 0,
+        "gens": 0,
+        "entered": false
+      }
+    }
+  ],
+  "comments": [],
+  "icons_dir": "C:/Users/user/Downloads/DBD Jesus Tools/assets/icons",
+  "icon_style": {
+    "background": true,
+    "color": "#000000",
+    "opacity": 0.35
+  },
+  "background": {
+    "color": "#2a0c10",
+    "opacity": 0.13,
+    "image": "",
+    "image_opacity": 0.7
+  },
+  "portrait": {
+    "side": "left",
+    "gap": 0
+  },
+  "portrait_overlay": {
+    "color": "#000000",
+    "opacity": 0.55,
+    "text_scale": 1.0,
+    "show_team": false,
+    "team_custom": ""
+  },
+  "portrait_scale": 1.0,
+  "ws_label_font": {
+    "label_size": 10,
+    "label_bold": false,
+    "label_mono": false,
+    "value_size": 13,
+    "value_bold": true,
+    "value_mono": false
+  },
+  "wincon_style": {
+    "diamond_use_team_color": true,
+    "diamond_color": "#888888",
+    "diamond_visible": true,
+    "border_color": "#ffffff",
+    "border_opacity": 0.18,
+    "fill_color": "#ffffff",
+    "fill_opacity": 0.04
+  },
+  "text_scale": {
+    "tournament": 1.0,
+    "format": 1.0,
+    "teams": 1.0,
+    "wincon": 1.0
+  },
+  "ws_text_scale": {
+    "name": 1.0,
+    "killer": 1.0,
+    "wr": 1.0
+  },
+  "ws_style": {
+    "wr_border_color": "#ffffff",
+    "wr_border_opacity": 0.18,
+    "wr_fill_color": "#ffffff",
+    "wr_fill_opacity": 0.04
+  },
+  "rotation_height": 46,
+  "icon_inherit_card_bg": false,
+  "card_shadow": {
+    "enabled": false,
+    "intensity": 100
+  },
+  "score_gap": 10,
+  "rotation_plate_hidden": false,
+  "render_scale": 1,
+  "rotation_plate_width": 100,
+  "widget_width": 600,
+  "background_gradient": {
+    "enabled": false,
+    "type": "color",
+    "color2": "#000000",
+    "direction": "to bottom"
+  },
+  "custom_font": {
+    "enabled": false,
+    "filename": "",
+    "family": ""
+  },
+  "rotation_plate_hidden_ws_only": false,
+  "ws_label_style": "short",
+  "display_override": {
+    "set": null,
+    "side": null
+  },
+  "_ui_theme": "dark"
+}

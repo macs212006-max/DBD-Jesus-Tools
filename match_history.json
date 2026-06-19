@@ -1,0 +1,37 @@
+[
+  {
+    "datetime_auto": "19.06.2026 00:02",
+    "datetime_display": "19.06.2026 00:02",
+    "match_time_custom": "",
+    "tournament": "",
+    "team_a": "Команда A",
+    "team_b": "Команда B",
+    "score_a": 1,
+    "score_b": 0,
+    "sets": [
+      {
+        "killer": "The Cannibal",
+        "picked_by": "a",
+        "first": "a",
+        "winner": "a",
+        "replay": false,
+        "a": {
+          "player": "",
+          "full_wipe": false,
+          "stages": 0,
+          "fresh": 0,
+          "gens": 0,
+          "entered": true
+        },
+        "b": {
+          "player": "",
+          "full_wipe": false,
+          "stages": 0,
+          "fresh": 0,
+          "gens": 0,
+          "entered": false
+        }
+      }
+    ]
+  }
+]
