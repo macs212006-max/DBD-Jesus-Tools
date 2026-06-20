@@ -84,6 +84,7 @@ STRINGS = {
         "icon_bg_opacity_label": "Прозрачность фона иконки:",
 
         "icons_folder_group": "Папка с иконками",
+        "icons_folder_hint": "Для кастомных иконок укажите папку с PNG-файлами. Файлы должны иметь аналогичные названия убийц (например K01_TheTrapper_Portrait.png).",
         "icons_folder_builtin": "Используется встроенная папка assets/icons",
         "icons_folder_custom": "Пользовательская папка:",
         "icons_folder_browse": "Выбрать папку...",
@@ -112,6 +113,7 @@ STRINGS = {
         "match_ended_button": "Матч окончен",
 
         "bg_image_opacity_label": "Прозрачность изображения:",
+        "bg_image_cover_portrait_label": "Распространять изображение на портрет",
         "bg_image_hint": "Рекомендуемый размер: не менее 800×400px (горизонтальное изображение)",
 
         "icon_color_label": "Цвет фона иконки:",
@@ -139,6 +141,9 @@ STRINGS = {
         "tab_attempts": "Попытки",
 
         "widget_lang_label": "Язык виджета:",
+        "open_browser_btn": "🌐 Открыть виджет",
+        "obs_connected": "OBS: подключён ({n})",
+        "obs_disconnected": "OBS: не подключён",
         "copy_obs_url_btn": "📋 Ссылка для OBS",
         "copy_obs_url_copied": "✓ Скопировано!",
         "overlay_mode_label": "Режим оверлея:",
@@ -200,7 +205,7 @@ STRINGS = {
         "tab_help": "Справка",
 
         "help_about_title": "О программе",
-        "help_about_text": "DBD Jesus Tools v. 1.0\nАвторы: wydeka, Monroe\n\nОверлей для стримов Dead by Daylight.",
+        "help_about_text": "DBD Jesus Tools v. 1.1\nАвторы: wydeka, Monroe\n\nОверлей для стримов Dead by Daylight.",
         "help_modes_title": "Режимы оверлея",
         "help_modes_text": (
             "Турнир — отображение матча между двумя командами. "
@@ -212,11 +217,11 @@ STRINGS = {
         ),
         "help_hotkeys_title": "Советы",
         "help_hotkeys_text": (
-            "• Браузер-источник в OBS: укажите http://localhost:8767/widget.html\n"
-            "• Для чёткости выставьте Масштаб рендера 2× в Оформлении\n"
-            "• Шрифт загружается из папки assets/fonts/\n"
+            "• Браузер-источник в OBS: нажмите '📋 Ссылка для OBS' и вставьте в OBS\n"
+            "• Комментарии можно ограничить по режиму (Турнир / Винстрик / Скримы)\n"
             "• История матчей сохраняется в match_history.json\n"
-            "• Винстрики сохраняются в winstreak_data.json"
+            "• Винстрики сохраняются в winstreak_data.json\n"
+            "• Кастомные иконки убийц — укажите папку в разделе 'Иконки'"
         ),
 
         "ws_wr_plate_group": "Оформление плашки WR/PB",
@@ -298,6 +303,7 @@ STRINGS = {
         "first_word_export": "First",
         "win_marker": "WIN",
         "comments_group": "Комментарии в ротации нижней плашки",
+        "comment_modes_label": "Режимы отображения:",
         "comment_text_label": "Текст:",
         "comment_lifetime_label": "Время показа (сек):",
         "add_comment_button": "+ Добавить комментарий",
@@ -332,6 +338,39 @@ STRINGS = {
 
         "wincon_fill_color_label": "Цвет заливки рамки Винкон:",
         "wincon_fill_opacity_label": "Прозрачность заливки:",
+
+        "wincon_diamond_team_color_label": "Использовать цвет команды",
+        "wincon_diamond_visible_label": "Показывать ромб Винкон",
+        "wincon_diamond_color_label": "Цвет ромба:",
+        "wincon_border_color_label": "Цвет рамки:",
+        "wincon_border_opacity_label": "Прозрачность рамки:",
+
+        "label_case_label": "Регистр надписей:",
+        "label_case_title": "Бо / Сет",
+        "label_case_upper": "БО / СЕТ",
+        "label_case_lower": "бо / сет",
+
+        "ws_wr_border_color_label": "Цвет рамки:",
+        "ws_wr_border_opacity_label": "Прозрачность рамки:",
+        "ws_wr_fill_color_label": "Цвет заливки:",
+        "ws_wr_fill_opacity_label": "Прозрачность заливки:",
+        "ws_wr_border_color": "Цвет рамки WR/PB",
+        "ws_wr_fill_color": "Цвет заливки WR/PB",
+
+        "comment_modes_label": "Режимы отображения:",
+
+        "appearance_presets_group": "Пресеты оформления",
+        "appearance_preset_select": "Загрузить пресет:",
+        "appearance_preset_load": "Загрузить",
+        "appearance_preset_delete": "Удалить",
+        "appearance_preset_name": "Название пресета:",
+        "appearance_preset_save": "Сохранить",
+        "appearance_preset_name_empty": "Введите название пресета",
+        "appearance_preset_confirm_delete": "Удалить пресет {name}?",
+        "overlay_align_label": "Выравнивание текста:",
+        "overlay_show_team_label": "Показывать название команды",
+        "overlay_team_custom_label": "Своё название (необязательно):",
+        "overlay_killer_bottom_label": "Сдвигать название убийцы вниз, если нет ника",
     },
     "en": {
         "theme_label": "App theme:",
@@ -412,6 +451,7 @@ STRINGS = {
         "icon_bg_opacity_label": "Icon background opacity:",
 
         "icons_folder_group": "Icons folder",
+        "icons_folder_hint": "For custom icons, specify a folder with PNG files. Files must have matching killer names (e.g. K01_TheTrapper_Portrait.png).",
         "icons_folder_builtin": "Using built-in assets/icons folder",
         "icons_folder_custom": "Custom folder:",
         "icons_folder_browse": "Browse...",
@@ -440,6 +480,7 @@ STRINGS = {
         "match_ended_button": "Match ended",
 
         "bg_image_opacity_label": "Image opacity:",
+        "bg_image_cover_portrait_label": "Extend image over portrait",
         "bg_image_hint": "Recommended size: at least 800x400px (landscape image)",
 
         "icon_color_label": "Icon background color:",
@@ -467,6 +508,9 @@ STRINGS = {
         "tab_attempts": "Attempts",
 
         "widget_lang_label": "Widget language:",
+        "open_browser_btn": "🌐 Open widget",
+        "obs_connected": "OBS: connected ({n})",
+        "obs_disconnected": "OBS: disconnected",
         "copy_obs_url_btn": "📋 Copy OBS URL",
         "copy_obs_url_copied": "✓ Copied!",
         "overlay_mode_label": "Overlay mode:",
@@ -528,7 +572,7 @@ STRINGS = {
         "tab_help": "Help",
 
         "help_about_title": "About",
-        "help_about_text": "DBD Jesus Tools v. 1.0\nAuthors: wydeka, Monroe\n\nStream overlay for Dead by Daylight.",
+        "help_about_text": "DBD Jesus Tools v. 1.1\nAuthors: wydeka, Monroe\n\nStream overlay for Dead by Daylight.",
         "help_modes_title": "Overlay modes",
         "help_modes_text": (
             "Tournament — displays a match between two teams. "
@@ -540,11 +584,11 @@ STRINGS = {
         ),
         "help_hotkeys_title": "Tips",
         "help_hotkeys_text": (
-            "• Browser source in OBS: http://localhost:8767/widget.html\n"
-            "• For sharpness set Render Scale 2× in Appearance\n"
-            "• Font is loaded from assets/fonts/ folder\n"
+            "• Browser source in OBS: click '📋 Copy OBS URL' and paste into OBS\n"
+            "• Comments can be limited by mode (Tournament / Winstreak / Scrims)\n"
             "• Match history is saved in match_history.json\n"
-            "• Winstreaks are saved in winstreak_data.json"
+            "• Winstreaks are saved in winstreak_data.json\n"
+            "• Custom killer icons — specify folder in the 'Icons' section"
         ),
 
         "ws_wr_plate_group": "WR/PB plate style",
@@ -626,6 +670,7 @@ STRINGS = {
         "first_word_export": "First",
         "win_marker": "WIN",
         "comments_group": "Comments in bottom plate rotation",
+        "comment_modes_label": "Show in modes:",
         "comment_text_label": "Text:",
         "comment_lifetime_label": "Display time (sec):",
         "add_comment_button": "+ Add comment",
@@ -660,6 +705,38 @@ STRINGS = {
 
         "wincon_fill_color_label": "WINCON fill color:",
         "wincon_fill_opacity_label": "Fill opacity:",
+
+        "wincon_diamond_team_color_label": "Use team color",
+        "wincon_diamond_visible_label": "Show Wincon diamond",
+        "wincon_diamond_color_label": "Diamond color:",
+        "wincon_border_color_label": "Border color:",
+        "wincon_border_opacity_label": "Border opacity:",
+
+        "label_case_label": "Label case:",
+        "label_case_title": "Bo / Set",
+        "label_case_upper": "BO / SET",
+        "label_case_lower": "bo / set",
+
+        "ws_wr_border_color_label": "Border color:",
+        "ws_wr_border_opacity_label": "Border opacity:",
+        "ws_wr_fill_color_label": "Fill color:",
+        "ws_wr_fill_opacity_label": "Fill opacity:",
+        "ws_wr_border_color": "WR/PB border color",
+        "ws_wr_fill_color": "WR/PB fill color",
+
+        "comment_modes_label": "Show in modes:",
+        "appearance_presets_group": "Appearance presets",
+        "appearance_preset_select": "Load preset:",
+        "appearance_preset_load": "Load",
+        "appearance_preset_delete": "Delete",
+        "appearance_preset_name": "Preset name:",
+        "appearance_preset_save": "Save",
+        "appearance_preset_name_empty": "Enter preset name",
+        "appearance_preset_confirm_delete": "Delete preset '{name}'?",
+        "overlay_align_label": "Text alignment:",
+        "overlay_show_team_label": "Show team name",
+        "overlay_team_custom_label": "Custom name (optional):",
+        "overlay_killer_bottom_label": "Push killer name down when no nickname",
     },
 }
 
@@ -668,23 +745,6 @@ def _set_state_getter(fn):
     global _get_state
     _get_state = fn
 
-def T(key, **kwargs):
-    state = _get_state() if _get_state else {}
-    lang = state.get("app_language", "en")
-    text = STRINGS.get(lang, STRINGS["ru"]).get(key, STRINGS["ru"].get(key, key))
-    if kwargs:
-        try:
-            return text.format(**kwargs)
-        except Exception:
-            return text
-    return text
-
-
-
-
-def _set_state_getter(fn):
-    global _get_state
-    _get_state = fn
 
 def T(key, **kwargs):
     state = _get_state() if _get_state else {}

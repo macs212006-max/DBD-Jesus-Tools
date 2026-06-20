@@ -33,13 +33,14 @@
     --card-shadow: 0 4px 24px rgba(0,0,0,0.35);
     position: relative;
     min-width: 380px;
+    padding-left: 5px;
   }
-  .card.portrait-right { flex-direction: row-reverse; }
+  .card.portrait-right { flex-direction: row-reverse; padding-left: 0; padding-right: 5px; }
 
   /* Два независимых слоя фона — изображение и цвет */
   .bg-image, .bg-color {
     position: absolute;
-    inset: 0;
+    top: 0; right: 0; bottom: 0; left: 0;
     z-index: 0;
     pointer-events: none;
   }
@@ -48,6 +49,20 @@
     background-position: center;
     background-repeat: no-repeat;
   }
+  /* Изображение не покрывает портрет */
+  .card:not(.portrait-right) .bg-image.no-portrait-bg {
+    left: 145px;
+    right: 0;
+    top: 0;
+    bottom: 0;
+  }
+  .card.portrait-right .bg-image.no-portrait-bg {
+    left: 0;
+    right: 145px;
+    top: 0;
+    bottom: 0;
+  }
+  /* Когда изображение не должно покрывать портрет */
   /* right-bg-color — служебный элемент, скрыт (фон теперь через right-col background-color) */
   .right-bg-color { display: none; }
 
@@ -61,6 +76,40 @@
     justify-content: flex-end;
     overflow: hidden;
   }
+
+  /* Плашка убийцы/игрока */
+  .portrait-overlay {
+    position: relative;
+    z-index: 1;
+    padding: 6px 8px;
+    line-height: 1.35;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  /* killer_bottom: текст внутри плашки прижат к низу */
+  .portrait-overlay.killer-bottom {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-height: 44px;
+  }
+  .portrait-killer {
+    font-weight: 700;
+    font-size: 13px;
+    display: block;
+  }
+  .portrait-player {
+    opacity: .8;
+    font-size: 11px;
+    margin-top: 2px;
+    display: block;
+  }
+  .portrait-team {
+    opacity: .7;
+    font-size: 10px;
+    margin-top: 1px;
+    display: block;
+  }
   .portrait-img {
     position: absolute;
     inset: 0;
@@ -71,19 +120,13 @@
     transition: transform 0.2s ease;
   }
   .portrait-placeholder {
-    position: absolute; inset: 0;
+    position: absolute; top: 0; right: 0; bottom: 0; left: 0;
     display: flex; align-items: center; justify-content: center;
-    opacity: 0.22;
-    color: #fff;
+    opacity: 0.22; color: #fff;
   }
-  .portrait-overlay {
-    position: relative;
-    z-index: 1;
-    padding: 6px 8px;
-    line-height: 1.35;
-  }
-  .portrait-killer { font-weight: 700; font-size: 13px; }
-  .portrait-player { opacity: .8; font-size: 11px; margin-top: 2px; }
+  /* Плашка убийцы/игрока — всегда внизу portrait-col (justify-content:flex-end) */
+  /* killer_bottom=true: текст прижат к низу плашки */
+
 
   .right-col {
     display: flex;
@@ -253,6 +296,7 @@
       <div class="portrait-overlay" id="portraitOverlay">
         <div class="portrait-killer" id="portraitKiller">&nbsp;</div>
         <div class="portrait-player" id="portraitPlayer">&nbsp;</div>
+        <div class="portrait-team" id="portraitTeam"></div>
       </div>
     </div>
 
@@ -380,6 +424,49 @@
     document.body.style.height = (100 * scale).toFixed(2) + '%';
   }
 
+  function applyPortraitOverlay(state, killerText, playerText, teamText) {
+    const overlayEl = document.getElementById('portraitOverlay');
+    const killerEl  = document.getElementById('portraitKiller');
+    const playerEl  = document.getElementById('portraitPlayer');
+    const teamEl    = document.getElementById('portraitTeam');
+    const ov = state.portrait_overlay || {};
+    const ovScale = ov.text_scale || 1;
+    const align = ov.text_align || 'left';
+    const killerBottom = ov.killer_bottom !== false;
+
+    // Фон плашки
+    overlayEl.style.backgroundColor = hexToRgba(ov.color || '#000000', ov.opacity !== undefined ? ov.opacity : 0.55);
+
+    // Размеры шрифта
+    killerEl.style.fontSize = Math.round(13 * ovScale) + 'px';
+    playerEl.style.fontSize = Math.round(11 * ovScale) + 'px';
+    if (teamEl) teamEl.style.fontSize = Math.round(10 * ovScale) + 'px';
+
+    // Текст
+    killerEl.textContent = killerText || '';
+    playerEl.textContent = playerText || '';
+    playerEl.style.display = playerText ? '' : 'none';
+    if (teamEl) {
+      teamEl.textContent = teamText || '';
+      teamEl.style.display = teamText ? '' : 'none';
+    }
+
+    // Выравнивание — через padding trick для надёжности
+    const padLeft  = align === 'left'   ? '8px' : align === 'center' ? 'auto' : 'auto';
+    const padRight = align === 'right'  ? '8px' : align === 'center' ? 'auto' : 'auto';
+    [killerEl, playerEl, teamEl].forEach(el => {
+      if (!el) return;
+      el.style.textAlign = align;
+    });
+
+    // killer_bottom: сдвиг текста к низу плашки когда нет ника
+    if (killerBottom && !playerText && !teamText) {
+      overlayEl.classList.add('killer-bottom');
+    } else {
+      overlayEl.classList.remove('killer-bottom');
+    }
+  }
+
   function applyPortraitScale(state) {
     const img = document.getElementById('portraitImg');
     const scale = state.portrait_scale || 1.0;
@@ -491,19 +578,56 @@
     return ((state.text_scale || {})[key] || 1.0);
   }
 
+  // Анимация карточки
+  let _prevMode = null;
+
+  function _triggerCardAnimation(newMode) {
+    const card = document.getElementById('card');
+    if (!card) return;
+
+    if (_prevMode === null) {
+      // Первое появление — fade + slide up
+      card.style.transition = 'none';
+      card.style.opacity = '0';
+      card.style.transform = 'translateY(10px)';
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          card.style.transition = 'opacity 0.45s ease, transform 0.45s ease';
+          card.style.opacity = '1';
+          card.style.transform = 'translateY(0)';
+        });
+      });
+    } else if (newMode !== _prevMode) {
+      // Смена режима — быстрый flash
+      card.style.transition = 'opacity 0.15s ease';
+      card.style.opacity = '0.3';
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          card.style.transition = 'opacity 0.3s ease';
+          card.style.opacity = '1';
+        });
+      });
+    }
+    _prevMode = newMode;
+  }
+
   function render(state) {
     applyCustomFont(state);
     applyRotationPlateWidth(state);
     applyWidgetWidth(state);
-    if (state.overlay_mode === 'winstreak') {
+
+    const mode = state.overlay_mode || 'tournament';
+
+    // Сначала рендерим — потом анимируем (не блокируем данные)
+    if (mode === 'winstreak') {
       renderWinstreak(state);
-      return;
-    }
-    if (state.overlay_mode === 'scrims') {
+    } else if (mode === 'scrims') {
       renderScrims(state);
-      return;
+    } else {
+      renderTournament(state);
     }
-    renderTournament(state);
+
+    _triggerCardAnimation(mode);
   }
 
   function renderTournament(state) {
@@ -539,9 +663,30 @@
     if (bg.image) {
       bgImageEl.style.backgroundImage = `url('${bgImageUrl(bg.image)}')`;
       bgImageEl.style.opacity = (bg.image_opacity === undefined ? 1 : bg.image_opacity);
+      // Ограничиваем изображение — не покрывает портрет если чекбокс выключен
+      const portraitWidth = '145px';
+      const isRight = card.classList.contains('portrait-right');
+      if (state.bg_image_cover_portrait) {
+        bgImageEl.style.left   = '0';
+        bgImageEl.style.right  = '0';
+        bgImageEl.style.top    = '0';
+        bgImageEl.style.bottom = '0';
+      } else {
+        if (isRight) {
+          bgImageEl.style.left   = '0';
+          bgImageEl.style.right  = portraitWidth;
+        } else {
+          bgImageEl.style.left   = portraitWidth;
+          bgImageEl.style.right  = '0';
+        }
+        bgImageEl.style.top    = '0';
+        bgImageEl.style.bottom = '0';
+      }
     } else {
       bgImageEl.style.backgroundImage = 'none';
       bgImageEl.style.opacity = 0;
+      bgImageEl.style.left = '0'; bgImageEl.style.right = '0';
+      bgImageEl.style.top = '0'; bgImageEl.style.bottom = '0';
     }
 
     // --- Цвет фона: либо весь card (inheritBg=true),
@@ -585,16 +730,6 @@
       : 'transparent';
 
     // --- Плашка убийцы/игрока ---
-    const ov = state.portrait_overlay || { color: '#000000', opacity: 0.55, text_scale: 1 };
-    const overlayEl = document.getElementById('portraitOverlay');
-    overlayEl.style.backgroundColor = hexToRgba(ov.color || '#000000', ov.opacity);
-    const ovScale = ov.text_scale || 1;
-    const killerEl = document.getElementById('portraitKiller');
-    const playerEl = document.getElementById('portraitPlayer');
-    killerEl.style.fontSize = Math.round(13 * ovScale) + 'px';
-    playerEl.style.fontSize = Math.round(11 * ovScale) + 'px';
-
-    // --- Иконка убийцы ---
     const img = document.getElementById('portraitImg');
     const placeholder = document.getElementById('portraitPlaceholder');
     const iconFile = state.active_killer_icon;
@@ -608,17 +743,17 @@
     }
     applyPortraitScale(state);
 
-    killerEl.textContent = state.active_killer_name || '\u00A0';
-
-    // п.7: player [· TeamName]
-    let playerLine = state.active_player || '';
-    const teamDisplay = state.active_team_display || '';
-    if (playerLine && teamDisplay) {
-      playerLine += ' · ' + teamDisplay;
-    } else if (!playerLine && teamDisplay) {
-      playerLine = teamDisplay;
+    // Убийца / игрок / команда
+    const ov = state.portrait_overlay || {};
+    let teamLine = '';
+    if (ov.show_team) {
+      teamLine = ov.team_custom || state.active_team_display || '';
     }
-    playerEl.textContent = playerLine || '\u00A0';
+    applyPortraitOverlay(state,
+      state.active_killer_name || '',
+      state.active_player || '',
+      teamLine
+    );
 
     // --- Заголовок турнира ---
     const headerEl = document.getElementById('header');
@@ -747,9 +882,20 @@
     if (bg.image) {
       bgImageEl.style.backgroundImage = `url('${bgImageUrl(bg.image)}')`;
       bgImageEl.style.opacity = bg.image_opacity === undefined ? 1 : bg.image_opacity;
+      if (state.bg_image_cover_portrait) {
+        bgImageEl.style.left = '0'; bgImageEl.style.right = '0';
+        bgImageEl.style.top = '0'; bgImageEl.style.bottom = '0';
+      } else {
+        const _isRight = document.getElementById('card').classList.contains('portrait-right');
+        if (_isRight) { bgImageEl.style.left = '0'; bgImageEl.style.right = '145px'; }
+        else           { bgImageEl.style.left = '145px'; bgImageEl.style.right = '0'; }
+        bgImageEl.style.top = '0'; bgImageEl.style.bottom = '0';
+      }
     } else {
       bgImageEl.style.backgroundImage = 'none';
       bgImageEl.style.opacity = 0;
+      bgImageEl.style.left = '0'; bgImageEl.style.right = '0';
+      bgImageEl.style.top = '0'; bgImageEl.style.bottom = '0';
     }
 
     if (inheritBg) {
@@ -893,9 +1039,20 @@
     if (bg.image) {
       bgImageEl.style.backgroundImage = `url('${bgImageUrl(bg.image)}')`;
       bgImageEl.style.opacity = bg.image_opacity === undefined ? 1 : bg.image_opacity;
+      if (state.bg_image_cover_portrait) {
+        bgImageEl.style.left = '0'; bgImageEl.style.right = '0';
+        bgImageEl.style.top = '0'; bgImageEl.style.bottom = '0';
+      } else {
+        const _isRight = document.getElementById('card').classList.contains('portrait-right');
+        if (_isRight) { bgImageEl.style.left = '0'; bgImageEl.style.right = '145px'; }
+        else           { bgImageEl.style.left = '145px'; bgImageEl.style.right = '0'; }
+        bgImageEl.style.top = '0'; bgImageEl.style.bottom = '0';
+      }
     } else {
       bgImageEl.style.backgroundImage = 'none';
       bgImageEl.style.opacity = 0;
+      bgImageEl.style.left = '0'; bgImageEl.style.right = '0';
+      bgImageEl.style.top = '0'; bgImageEl.style.bottom = '0';
     }
     if (inheritBg) {
       // Фон на весь card через bg-color слой
@@ -937,23 +1094,12 @@
     }
     applyPortraitScale(state);
 
-    // Плашка под портретом — только имя убийцы внизу, ник убираем
-    const overlayEl = document.getElementById('portraitOverlay');
-    const killerEl = document.getElementById('portraitKiller');
-    const playerEl = document.getElementById('portraitPlayer');
+    // Плашка под портретом
     if (state.show_overlay !== false && state.killer_display) {
-      overlayEl.style.display = '';
-      const ov = state.portrait_overlay || { color: '#000000', opacity: 0.55, text_scale: 1 };
-      overlayEl.style.backgroundColor = hexToRgba(ov.color || '#000000', ov.opacity);
-      const ovScale = ov.text_scale || 1;
-      killerEl.style.fontSize = Math.round(13 * ovScale) + 'px';
-      killerEl.textContent = state.killer_display;
-      // Ник убираем
-      playerEl.textContent = '';
-      playerEl.style.display = 'none';
+      document.getElementById('portraitOverlay').style.display = '';
+      applyPortraitOverlay(state, state.killer_display, '', '');
     } else {
-      overlayEl.style.display = 'none';
-      playerEl.style.display = 'none';
+      document.getElementById('portraitOverlay').style.display = 'none';
     }
 
     // --- Правая колонка ---
@@ -1107,10 +1253,13 @@
       slides.push({ title: state.killers_label, sub: list, kind: 'killers', lifetime: 5, wrap: true, isComment: false });
     }
 
+    const currentMode = state.overlay_mode || 'tournament';
     (state.comments || []).forEach((c, i) => {
-      if (c.text && c.text.trim()) {
-        slides.push({ text: c.text, kind: 'comment:' + i, lifetime: c.lifetime || 5, isComment: true });
-      }
+      if (!c.text || !c.text.trim()) return;
+      // Проверяем разрешён ли комментарий для текущего режима
+      const modes = c.modes || { tournament: true, winstreak: true, scrims: true };
+      if (!modes[currentMode]) return;
+      slides.push({ text: c.text, kind: 'comment:' + i, lifetime: c.lifetime || 5, isComment: true });
     });
 
     const slots = document.getElementById('rotationSlots');

@@ -35,8 +35,7 @@ def init_server(get_state_fn, build_ws_msg_fn, show_error_fn=None):
 
 
 def load_icons():
-    """Загружает иконки убийц в память при старте программы.
-    Вызывается из match_server.py до запуска серверов."""
+    """Загружает иконки в память и распаковывает во временную папку."""
     global _icons_data
     import base64
     try:
@@ -46,8 +45,21 @@ def load_icons():
             for name, b64 in ICONS_B64.items()
         }
         print(f"[OK] Загружено иконок: {len(_icons_data)}")
+        slasher = [k for k in _icons_data if 'Slasher' in k]
+        print(f"[OK] Slasher keys: {slasher}")
+
+        # Сбрасываем кэш и принудительно распаковываем иконки
+        # чтобы App.killer_map нашёл все иконки включая новые
+        try:
+            import dbd_icons as _di
+            _di._temp_icons_dir = None
+            from dbd_icons import get_icons_dir
+            icons_dir = get_icons_dir()
+            print(f"[OK] Иконки в папке: {icons_dir}")
+        except Exception:
+            pass
+
     except ImportError:
-        # Fallback: читаем с диска если dbd_icons недоступен
         import os
         from dbd_constants import active_icons_dir
         state = _get_state() if _get_state else {}
@@ -63,8 +75,6 @@ def load_icons():
             print("[WARN] Папка иконок не найдена")
     except Exception as e:
         print(f"[WARN] Ошибка загрузки иконок: {e}")
-
-
 def check_port(port):
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
         s.settimeout(1)

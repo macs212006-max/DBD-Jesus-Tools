@@ -1,0 +1,94 @@
+{
+  "Лалка": {
+    "background": {
+      "color": "#2a0c10",
+      "opacity": 0.0,
+      "image": "",
+      "image_opacity": 0.86
+    },
+    "background_gradient": {
+      "enabled": true,
+      "type": "transparent",
+      "color2": "#000000",
+      "direction": "to bottom"
+    },
+    "bg_image_cover_portrait": false,
+    "portrait": {
+      "side": "left",
+      "gap": 0
+    },
+    "portrait_scale": 1.16,
+    "portrait_overlay": {
+      "color": "#808000",
+      "opacity": 0.06,
+      "text_scale": 1.33,
+      "show_team": false,
+      "team_custom": "",
+      "text_align": "left",
+      "killer_bottom": true
+    },
+    "icon_style": {
+      "background": false,
+      "color": "#000000",
+      "opacity": 0.01
+    },
+    "icon_inherit_card_bg": false,
+    "card_shadow": {
+      "enabled": true,
+      "intensity": 7
+    },
+    "score_gap": 34,
+    "rotation_height": 46,
+    "rotation_plate_width": 100,
+    "rotation_plate_hidden": false,
+    "rotation_plate_hidden_ws_only": true,
+    "rotation_plate_hidden_scrims_only": true,
+    "text_scale": {
+      "tournament": 1.0,
+      "format": 1.0,
+      "teams": 1.0,
+      "wincon": 0.89
+    },
+    "ws_text_scale": {
+      "name": 1.06,
+      "killer": 1.05,
+      "wr": 1.0
+    },
+    "scrims_text_scale": {
+      "format": 0.87,
+      "balance": 1.1,
+      "opponent": 1.47
+    },
+    "wincon_style": {
+      "diamond_use_team_color": false,
+      "diamond_color": "#000000",
+      "diamond_visible": true,
+      "border_color": "#ffffff",
+      "border_opacity": 0.17,
+      "fill_color": "#ffffff",
+      "fill_opacity": 0.25
+    },
+    "ws_style": {
+      "wr_border_color": "#ffffff",
+      "wr_border_opacity": 0.66,
+      "wr_fill_color": "#ffffff",
+      "wr_fill_opacity": 0.1
+    },
+    "scrims_style": {
+      "opponent_border": true,
+      "opponent_border_color": "#ffffff",
+      "opponent_border_opacity": 0.3,
+      "opponent_fill_color": "#ffffff",
+      "opponent_fill_opacity": 0.17
+    },
+    "ws_label_font": {
+      "label_size": 13,
+      "label_bold": false,
+      "label_mono": false,
+      "value_size": 13,
+      "value_bold": false,
+      "value_mono": false
+    },
+    "ws_label_style": "lower"
+  }
+}

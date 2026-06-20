@@ -4,11 +4,16 @@
       "id": "20260618230104703556",
       "name": "2у",
       "side": "killer",
-      "killer": "The Wraith",
+      "killer": "The Slasher",
       "world_record": 0,
       "current_score": 0,
-      "personal_best": 0,
-      "attempts": []
+      "personal_best": 11,
+      "attempts": [
+        {
+          "date": "20.06.2026 13:28",
+          "score": 11
+        }
+      ]
     }
   ],
   "active_id": "20260618230104703556"

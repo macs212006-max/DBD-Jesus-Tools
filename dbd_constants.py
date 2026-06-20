@@ -30,6 +30,7 @@ BG_DIR = os.path.join(ASSETS_DIR, "backgrounds")
 STATE_FILE = os.path.join(BASE_DIR, "match_state.json")
 PRESETS_FILE = os.path.join(BASE_DIR, "team_presets.json")
 HISTORY_FILE = os.path.join(BASE_DIR, "match_history.json")
+APPEARANCE_PRESETS_FILE = os.path.join(BASE_DIR, "appearance_presets.json")
 WINSTREAK_FILE = os.path.join(BASE_DIR, "winstreak_data.json")
 
 os.makedirs(BUILTIN_ICONS_DIR, exist_ok=True)
@@ -78,6 +79,7 @@ KILLER_RU = {
     "The Trickster": "Трюкач",
     "The Twins": "Близнецы",
     "The Unknown": "Неведомое",
+    "The Slasher": "Рубака",
     "The Wraith": "Призрак",
     "The Xenomorph": "Ксеноморф",
     "The Good Guy": "Хороший парень",
@@ -93,25 +95,59 @@ def localize_killer(name, language):
 # Переименования: как имя выглядит в файле -> правильное отображаемое имя
 KILLER_NAME_FIXES = {
     "The MasterMind":   "The Mastermind",
+    "Slasher":          "The Slasher",
     "The Yerkes":       "The Good Guy",
     "The Dracula":      "The Dark Lord",
     "The SkullMerchant": "The Skull Merchant",
 }
 
 
-def build_killer_map(icons_dir):
-    """Возвращает {display_name: filename} из папки иконок."""
+# Паттерн для файлов без "The" в имени (например T_UI_K43_Slasher_Portrait.png)
+ICON_PATTERN_ALT = re.compile(
+    r"^(?:T_UI_)?K\d+_([A-Za-z][A-Za-z0-9]*)_Portrait\.(png|jpe?g|gif|webp)$",
+    re.IGNORECASE
+)
+
+
+def _map_filename(fn):
+    """Извлекает display_name из имени файла иконки. Возвращает None если не подходит."""
+    m = ICON_PATTERN.match(fn)
+    if m:
+        raw = m.group(1).replace("_", " ")
+        display = f"The {raw}"
+        return KILLER_NAME_FIXES.get(display, display)
+    m2 = ICON_PATTERN_ALT.match(fn)
+    if m2:
+        raw = m2.group(1)
+        display_the = f"The {raw}"
+        return KILLER_NAME_FIXES.get(raw, KILLER_NAME_FIXES.get(display_the, display_the))
+    return None
+
+
+def build_killer_map(icons_dir=None):
+    """Возвращает {display_name: filename}.
+    Если icons_dir не задан или пуст — строит из встроенных ICONS_B64."""
     result = {}
-    if not os.path.isdir(icons_dir):
-        return result
-    for fn in sorted(os.listdir(icons_dir)):
-        m = ICON_PATTERN.match(fn)
-        if m:
-            raw = m.group(1).replace("_", " ")
-            display = f"The {raw}"
-            # Применяем исправления имён
-            display = KILLER_NAME_FIXES.get(display, display)
-            result[display] = fn
+
+    # Сначала пробуем из ICONS_B64 (встроенные — всегда актуальны)
+    try:
+        from dbd_icons import ICONS_B64
+        for fn in sorted(ICONS_B64.keys()):
+            display = _map_filename(fn)
+            if display and display not in result:
+                result[display] = fn
+        if result:
+            return result
+    except ImportError:
+        pass
+
+    # Fallback: читаем из папки на диске
+    if icons_dir and os.path.isdir(icons_dir):
+        for fn in sorted(os.listdir(icons_dir)):
+            display = _map_filename(fn)
+            if display and display not in result:
+                result[display] = fn
+
     return result
 
 

@@ -7,6 +7,8 @@ import uuid
 from datetime import datetime
 from dbd_constants import WINSTREAK_FILE, localize_killer, active_icons_dir, build_killer_map
 
+SURVIVOR_ICON = "Survivor.png"
+
 def empty_winstreak(name="", side="killer", killer="", world_record=0):
     import datetime
     return {
@@ -155,6 +157,10 @@ def winstreak_with_derived(data, state):
         "portrait_scale": state.get("portrait_scale", 1.0),
         "ws_label_font": state.get("ws_label_font", {}),
         "render_scale": state.get("render_scale", 1),
+        "portrait_overlay": state.get("portrait_overlay", {}),
+        "bg_image_cover_portrait": state.get("bg_image_cover_portrait", False),
+        "background_gradient": state.get("background_gradient", {}),
+        "widget_width": state.get("widget_width", 600),
     }
 
 

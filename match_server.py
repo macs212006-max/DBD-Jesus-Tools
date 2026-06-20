@@ -1,13 +1,13 @@
 """
-DBD Jesus Tools v. 1.0
+DBD Jesus Tools v. 1.1
 by wydeka & Monroe
 
 Точка входа. Запускает WS-сервер (:8766), HTTP-сервер (:8767) и UI.
 
 Для распространения нужно только:
   DBD_Match_Scoreboard.exe  (или match_server.py)
-  assets\icons\             (иконки убийц)
-  assets\backgrounds\       (фоны, опционально)
+  assets/icons/             (иконки убийц)
+  assets/backgrounds/       (фоны, опционально)
 """
 import sys
 import threading

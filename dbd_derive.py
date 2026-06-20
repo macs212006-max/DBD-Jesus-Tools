@@ -273,6 +273,7 @@ def scrims_with_derived(state):
         "show_all_killers": False,
         "show_picks": False,
         "tournament_killers": [],
+        "bg_image_cover_portrait": state.get("bg_image_cover_portrait", False),
         "pick_label": "",
         "killers_label": "",
         "scrims_vs_label": "против" if lang == "ru" else "vs",

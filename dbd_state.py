@@ -80,7 +80,7 @@ DEFAULT_STATE = {
         "b": {"name": "Team B", "color": "#2980b9", "use_color": True, "roster": []},
     },
     "sets": make_sets(3),
-    "comments": [],           # [{"text": "...", "lifetime": 5}]
+    "comments": [],           # [{"text": "...", "lifetime": 5, "modes": {"tournament": True, "winstreak": True, "scrims": True}}]
     "icons_dir": "",
     "icon_style": {"background": True, "color": "#000000", "opacity": 0.35},
     "background": {"color": "#2a0c10", "opacity": 0.55, "image": "", "image_opacity": 0.7},
@@ -88,6 +88,8 @@ DEFAULT_STATE = {
     "portrait_overlay": {
         "color": "#000000", "opacity": 0.55, "text_scale": 1.0,
         "show_team": False, "team_custom": "",
+        "text_align": "left",
+        "killer_bottom": True,
     },
     "portrait_scale": 1.0,
     "ws_label_font": {
@@ -122,6 +124,7 @@ DEFAULT_STATE = {
     },
     "rotation_height": 46,
     "icon_inherit_card_bg": False,
+    "bg_image_cover_portrait": False,  # изображение фона покрывает портрет
     "card_shadow": {"enabled": True, "intensity": 35},
     "score_gap": 10,
     "rotation_plate_hidden": False,
@@ -325,6 +328,14 @@ def normalize_state(state):
         "The SkullMerchant": "The Skull Merchant",
     }
 
+    # Миграция старых имён команд → новые
+    _TEAM_RENAMES = {
+        "Команда A": "Team A",
+        "Команда B": "Team B",
+        "Команда А": "Team A",
+        "Команда В": "Team B",
+    }
+
     def _fix_killer(name):
         return _KILLER_RENAMES.get(name, name)
 
@@ -338,6 +349,13 @@ def normalize_state(state):
     sc = state.get("scrims", {})
     if sc.get("killer"):
         sc["killer"] = _fix_killer(sc["killer"])
+
+    # Мигрируем имена команд
+    for side in ("a", "b"):
+        team = state.get("teams", {}).get(side, {})
+        old_name = team.get("name", "")
+        if old_name in _TEAM_RENAMES:
+            team["name"] = _TEAM_RENAMES[old_name]
 
     return state
     bo = state.get("bo_format", 3)
@@ -457,4 +475,66 @@ def save_state(state):
 
 
 STATE = load_state()
+
+
+# ---------------------------------------------------------------------------
+# Пресеты оформления
+# ---------------------------------------------------------------------------
+
+# Ключи которые входят в пресет оформления
+_APPEARANCE_KEYS = [
+    "background", "background_gradient", "bg_image_cover_portrait",
+    "portrait", "portrait_scale", "portrait_overlay",
+    "icon_style", "icon_inherit_card_bg",
+    "card_shadow", "score_gap",
+    "rotation_height", "rotation_plate_width",
+    "rotation_plate_hidden", "rotation_plate_hidden_ws_only", "rotation_plate_hidden_scrims_only",
+    "text_scale", "ws_text_scale", "scrims_text_scale",
+    "wincon_style", "ws_style", "scrims_style",
+    "ws_label_font", "ws_label_style",
+]
+
+
+def extract_appearance(state):
+    """Извлекает только настройки оформления из STATE."""
+    import copy
+    result = {}
+    for k in _APPEARANCE_KEYS:
+        if k in state:
+            result[k] = copy.deepcopy(state[k])
+    return result
+
+
+def apply_appearance(state, preset_data):
+    """Применяет пресет оформления к STATE."""
+    import copy
+    for k, v in preset_data.items():
+        if k in _APPEARANCE_KEYS:
+            state[k] = copy.deepcopy(v)
+
+
+def load_appearance_presets():
+    """Загружает пресеты из файла."""
+    from dbd_constants import APPEARANCE_PRESETS_FILE
+    if os.path.exists(APPEARANCE_PRESETS_FILE):
+        try:
+            with open(APPEARANCE_PRESETS_FILE, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            if isinstance(data, dict):
+                return data
+        except Exception:
+            pass
+    return {}
+
+
+def save_appearance_presets(presets):
+    """Сохраняет пресеты в файл."""
+    from dbd_constants import APPEARANCE_PRESETS_FILE
+    tmp = APPEARANCE_PRESETS_FILE + ".tmp"
+    try:
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(presets, f, ensure_ascii=False, indent=2)
+        os.replace(tmp, APPEARANCE_PRESETS_FILE)
+    except Exception as e:
+        print(f"Ошибка сохранения пресетов: {e}")
 

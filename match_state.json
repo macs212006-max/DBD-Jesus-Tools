@@ -1,44 +1,61 @@
 {
-  "app_language": "en",
-  "overlay_mode": "tournament",
+  "app_language": "ru",
+  "overlay_mode": "scrims",
   "scrims": {
     "format_type": "killer",
     "pugs": false,
-    "balance": "",
-    "opponent": "",
-    "killer": "",
+    "balance": "232",
+    "opponent": "2323232",
+    "killer": "The Trapper",
     "player_nick": "",
-    "show_overlay": true
+    "show_overlay": true,
+    "game_format": "Killer Scrims"
   },
   "scrims_style": {
-    "opponent_border": false,
+    "opponent_border": true,
     "opponent_border_color": "#ffffff",
-    "opponent_border_opacity": 0.18,
+    "opponent_border_opacity": 0.3,
     "opponent_fill_color": "#ffffff",
-    "opponent_fill_opacity": 0.04
+    "opponent_fill_opacity": 0.17
   },
   "scrims_text_scale": {
-    "format": 1.0,
-    "balance": 1.0,
-    "opponent": 1.0
+    "format": 0.86,
+    "balance": 1.04,
+    "opponent": 1.38
   },
-  "rotation_plate_hidden_scrims_only": false,
+  "rotation_plate_hidden_scrims_only": true,
   "language": "en",
-  "tournament": "q",
-  "bo_format": 1,
+  "tournament": "вывывыв",
+  "bo_format": 3,
   "show_picks": true,
-  "show_all_killers": false,
+  "show_all_killers": true,
   "label_case": "title",
-  "match_started": false,
+  "match_started": true,
   "teams": {
     "a": {
-      "name": "Команда A",
+      "name": "ааа",
       "color": "#c0392b",
       "use_color": true,
-      "roster": []
+      "roster": [
+        {
+          "name": "йыйый",
+          "sub": false,
+          "captain": false
+        },
+        {
+          "name": "ыйыйый",
+          "sub": false,
+          "captain": false
+        },
+        {
+          "name": "йыйый",
+          "sub": false,
+          "captain": false
+        }
+      ]
     },
     "b": {
-      "name": "Команда B",
+      "name": "БББ",
       "color": "#2980b9",
       "use_color": true,
       "roster": []
@@ -46,13 +63,59 @@
   },
   "sets": [
     {
-      "killer": "",
+      "killer": "фф",
+      "picked_by": "a",
+      "first": "a",
+      "winner": "a",
+      "replay": false,
+      "a": {
+        "player": "",
+        "full_wipe": false,
+        "stages": 4,
+        "fresh": 2,
+        "gens": 0,
+        "entered": true
+      },
+      "b": {
+        "player": "",
+        "full_wipe": false,
+        "stages": 3,
+        "fresh": 3,
+        "gens": 0,
+        "entered": true
+      }
+    },
+    {
+      "killer": "The Nurse",
+      "picked_by": null,
+      "first": "b",
+      "winner": null,
+      "replay": false,
+      "a": {
+        "player": "йыйый",
+        "full_wipe": false,
+        "stages": 0,
+        "fresh": 0,
+        "gens": 0,
+        "entered": false
+      },
+      "b": {
+        "player": "",
+        "full_wipe": false,
+        "stages": 0,
+        "fresh": 0,
+        "gens": 0,
+        "entered": false
+      }
+    },
+    {
+      "killer": "The Trapper",
       "picked_by": null,
       "first": "a",
       "winner": null,
       "replay": false,
       "a": {
-        "player": "",
+        "player": "ыйыйый",
         "full_wipe": false,
         "stages": 0,
         "fresh": 0,
@@ -70,78 +133,81 @@
     }
   ],
   "comments": [],
-  "icons_dir": "C:/Users/user/Downloads/DBD Jesus Tools/assets/icons",
+  "icons_dir": "",
   "icon_style": {
-    "background": true,
+    "background": false,
     "color": "#000000",
-    "opacity": 0.35
+    "opacity": 0.0
   },
   "background": {
     "color": "#2a0c10",
-    "opacity": 0.13,
+    "opacity": 0.0,
     "image": "",
-    "image_opacity": 0.7
+    "image_opacity": 0.86
   },
   "portrait": {
     "side": "left",
-    "gap": 0
+    "gap": 1
   },
   "portrait_overlay": {
-    "color": "#000000",
-    "opacity": 0.55,
-    "text_scale": 1.0,
+    "color": "#808000",
+    "opacity": 0.15,
+    "text_scale": 0.87,
     "show_team": false,
-    "team_custom": ""
+    "team_custom": "",
+    "text_align": "left",
+    "killer_bottom": true
   },
-  "portrait_scale": 1.0,
+  "portrait_scale": 1.09,
   "ws_label_font": {
-    "label_size": 10,
+    "label_size": 13,
     "label_bold": false,
     "label_mono": false,
     "value_size": 13,
-    "value_bold": true,
+    "value_bold": false,
     "value_mono": false
   },
   "wincon_style": {
-    "diamond_use_team_color": true,
-    "diamond_color": "#888888",
+    "diamond_use_team_color": false,
+    "diamond_color": "#000000",
     "diamond_visible": true,
     "border_color": "#ffffff",
-    "border_opacity": 0.18,
+    "border_opacity": 0.17,
     "fill_color": "#ffffff",
-    "fill_opacity": 0.04
+    "fill_opacity": 0.25
   },
   "text_scale": {
     "tournament": 1.0,
     "format": 1.0,
     "teams": 1.0,
-    "wincon": 1.0
+    "wincon": 0.89
   },
   "ws_text_scale": {
-    "name": 1.0,
-    "killer": 1.0,
+    "name": 1.04,
+    "killer": 1.05,
     "wr": 1.0
   },
   "ws_style": {
     "wr_border_color": "#ffffff",
-    "wr_border_opacity": 0.18,
+    "wr_border_opacity": 0.66,
     "wr_fill_color": "#ffffff",
-    "wr_fill_opacity": 0.04
+    "wr_fill_opacity": 0.1
   },
   "rotation_height": 46,
   "icon_inherit_card_bg": false,
+  "bg_image_cover_portrait": false,
   "card_shadow": {
-    "enabled": false,
-    "intensity": 100
+    "enabled": true,
+    "intensity": 0
   },
-  "score_gap": 10,
+  "score_gap": 34,
   "rotation_plate_hidden": false,
   "render_scale": 1,
   "rotation_plate_width": 100,
   "widget_width": 600,
   "background_gradient": {
     "enabled": false,
-    "type": "color",
+    "type": "transparent",
     "color2": "#000000",
     "direction": "to bottom"
   },
@@ -150,11 +216,11 @@
     "filename": "",
     "family": ""
   },
-  "rotation_plate_hidden_ws_only": false,
-  "ws_label_style": "short",
+  "rotation_plate_hidden_ws_only": true,
+  "ws_label_style": "full",
   "display_override": {
-    "set": null,
-    "side": null
+    "set": 0,
+    "side": "a"
   },
   "_ui_theme": "dark"
 }

@@ -20,6 +20,8 @@ from dbd_strings import STRINGS, T, _set_state_getter as _strings_set_getter
 from dbd_state import (
     DEFAULT_STATE, empty_side, empty_set, make_sets, empty_roster_entry,
     normalize_state, merge_defaults, load_state, save_state,
+    extract_appearance, apply_appearance,
+    load_appearance_presets, save_appearance_presets,
 )
 from dbd_history import (
     load_history, save_history, make_history_entry, generate_export_text,
@@ -105,7 +107,7 @@ class App:
         except Exception:
             pass
 
-        root.title("DBD Jesus Tools · by wydeka & Monroe")
+        root.title("DBD Jesus Tools v. 1.1 · by wydeka & Monroe")
         try:
             sw = root.winfo_screenwidth()
             sh = root.winfo_screenheight()
@@ -166,6 +168,15 @@ class App:
         self.copy_url_btn = ttk.Button(top, text="", command=self.copy_obs_url)
         self.copy_url_btn.pack(side="left", padx=(18, 0))
         self.i18n.append((self.copy_url_btn, "copy_obs_url_btn"))
+
+        # Индикатор подключения — только точка с tooltip
+        self.connection_dot = tk.Label(top, text="●", font=("", 13),
+                                        fg="#555555", bg="#1e1e24", cursor="hand2")
+        self.connection_dot.pack(side="left", padx=(12, 0))
+        self._conn_tooltip = None
+        self.connection_dot.bind("<Enter>", self._show_conn_tooltip)
+        self.connection_dot.bind("<Leave>", self._hide_conn_tooltip)
+        self.root.after(1000, self._update_connection_indicator)
 
         notebook = ttk.Notebook(root)
         notebook.pack(fill="both", expand=True, padx=10, pady=(0, 10))
@@ -373,6 +384,45 @@ class App:
         STATE["app_language"] = "ru" if self.app_lang_var.get() == "Русский" else "en"
         self.rebuild_all_tabs()
         self.schedule_push()
+
+    def _update_connection_indicator(self):
+        try:
+            from dbd_server import CONNECTED
+            n = len(CONNECTED)
+            if n > 0:
+                self.connection_dot.configure(fg="#4caf50")
+                self._conn_text = T("obs_connected").format(n=n)
+            else:
+                self.connection_dot.configure(fg="#555555")
+                self._conn_text = T("obs_disconnected")
+        except Exception:
+            self._conn_text = ""
+        self.root.after(2000, self._update_connection_indicator)
+
+    def _show_conn_tooltip(self, event=None):
+        text = getattr(self, "_conn_text", "")
+        if not text:
+            return
+        x = self.connection_dot.winfo_rootx() + 10
+        y = self.connection_dot.winfo_rooty() + 22
+        self._conn_tooltip = tk.Toplevel(self.root)
+        self._conn_tooltip.wm_overrideredirect(True)
+        self._conn_tooltip.wm_geometry(f"+{x}+{y}")
+        tk.Label(self._conn_tooltip, text=text, background="#2a2a32",
+                 foreground="#e8e8ec", relief="flat", padx=8, pady=4,
+                 font=("", 9)).pack()
+
+    def _hide_conn_tooltip(self, event=None):
+        if self._conn_tooltip:
+            try:
+                self._conn_tooltip.destroy()
+            except Exception:
+                pass
+            self._conn_tooltip = None
+
+    def open_widget_in_browser(self):
+        import webbrowser
+        webbrowser.open(f"http://localhost:{HTTP_PORT}/")
 
     def copy_obs_url(self):
         url = f"http://localhost:{HTTP_PORT}/match_widget.html"
@@ -707,13 +757,6 @@ class App:
         self.show_all_killers_var = tk.BooleanVar(value=STATE["show_all_killers"])
         ttk.Checkbutton(checks_frame, text=T("show_all_killers_label"), variable=self.show_all_killers_var,
                         command=self.on_show_all_killers_change).pack(anchor="w")
-
-        ttk.Label(f, text=T("widget_lang_label")).grid(row=5, column=0, sticky="w", **pad)
-        self.widget_language_var = tk.StringVar(value="Русский" if STATE["language"] == "ru" else "English")
-        lang_combo = ttk.Combobox(f, textvariable=self.widget_language_var, values=["Русский", "English"],
-                                   state="readonly", width=12)
-        lang_combo.grid(row=5, column=1, sticky="w", **pad)
-        lang_combo.bind("<<ComboboxSelected>>", lambda e: self.on_widget_language_change())
 
         ttk.Separator(f, orient="horizontal").grid(row=6, column=0, columnspan=5, sticky="ew", pady=8)
 
@@ -1285,6 +1328,66 @@ class App:
         else:
             self._build_appearance_tournament(f)
 
+    def _build_presets_group(self, parent):
+        """Группа пресетов оформления — в самом верху каждого режима."""
+        pad = {"padx": 6, "pady": 4}
+        grp = ttk.LabelFrame(parent, text=T("appearance_presets_group"))
+        grp.grid(row=0, column=0, sticky="ew", padx=8, pady=(8, 4))
+        grp.columnconfigure(1, weight=1)
+
+        # Выпадающий список пресетов
+        ttk.Label(grp, text=T("appearance_preset_select")).grid(row=0, column=0, sticky="w", **pad)
+        self._presets_data = load_appearance_presets()
+        self.preset_select_var = tk.StringVar()
+        self.preset_combo = ttk.Combobox(grp, textvariable=self.preset_select_var,
+                                          values=list(self._presets_data.keys()),
+                                          state="readonly", width=22)
+        self.preset_combo.grid(row=0, column=1, sticky="ew", **pad)
+        ttk.Button(grp, text=T("appearance_preset_load"),
+                   command=self.on_load_appearance_preset).grid(row=0, column=2, **pad)
+        ttk.Button(grp, text=T("appearance_preset_delete"),
+                   command=self.on_delete_appearance_preset).grid(row=0, column=3, **pad)
+
+        # Сохранение нового пресета
+        ttk.Label(grp, text=T("appearance_preset_name")).grid(row=1, column=0, sticky="w", **pad)
+        self.preset_name_var = tk.StringVar()
+        ttk.Entry(grp, textvariable=self.preset_name_var, width=22).grid(row=1, column=1, sticky="ew", **pad)
+        ttk.Button(grp, text=T("appearance_preset_save"),
+                   command=self.on_save_appearance_preset).grid(row=1, column=2, **pad)
+        return grp
+
+    def on_save_appearance_preset(self):
+        name = self.preset_name_var.get().strip()
+        if not name:
+            messagebox.showwarning(T("appearance_presets_group"), T("appearance_preset_name_empty"))
+            return
+        self._presets_data = load_appearance_presets()
+        self._presets_data[name] = extract_appearance(STATE)
+        save_appearance_presets(self._presets_data)
+        self.preset_combo.configure(values=list(self._presets_data.keys()))
+        self.preset_select_var.set(name)
+        self.preset_name_var.set("")
+
+    def on_load_appearance_preset(self):
+        name = self.preset_select_var.get()
+        if not name or name not in self._presets_data:
+            return
+        apply_appearance(STATE, self._presets_data[name])
+        self.build_appearance_tab()
+        self.schedule_push()
+
+    def on_delete_appearance_preset(self):
+        name = self.preset_select_var.get()
+        if not name or name not in self._presets_data:
+            return
+        if not messagebox.askyesno(T("appearance_presets_group"),
+                                    T("appearance_preset_confirm_delete").format(name=name)):
+            return
+        del self._presets_data[name]
+        save_appearance_presets(self._presets_data)
+        self.preset_combo.configure(values=list(self._presets_data.keys()))
+        self.preset_select_var.set("")
+
     def _build_bg_group(self, parent, row, show_gradient=True):
         """Общий блок 'Фон карточки' с градиентом — используется во всех трёх режимах."""
         pad = {"padx": 8, "pady": 5}
@@ -1327,37 +1430,37 @@ class App:
         if not show_gradient:
             return grp
 
-        # Градиент — в той же группе
-        ttk.Separator(grp, orient="horizontal").grid(row=6, column=0, columnspan=3, sticky="ew", pady=4)
+        # Градиент — в той же группе (row=7/8 чтобы не перекрывать чекбокс на row=6)
+        ttk.Separator(grp, orient="horizontal").grid(row=7, column=0, columnspan=3, sticky="ew", pady=4)
         self.grad_enabled_var = tk.BooleanVar(value=grad.get("enabled", False))
         ttk.Checkbutton(grp, text=T("bg_gradient_enabled"), variable=self.grad_enabled_var,
-                        command=self.on_gradient_change).grid(row=7, column=0, columnspan=3, sticky="w", padx=8, pady=2)
+                        command=self.on_gradient_change).grid(row=8, column=0, columnspan=3, sticky="w", padx=8, pady=2)
 
         self.grad_type_var = tk.StringVar(value=grad.get("type", "color"))
         ttk.Radiobutton(grp, text=T("bg_gradient_type_color"), variable=self.grad_type_var,
-                        value="color", command=self.on_gradient_change).grid(row=8, column=0, sticky="w", padx=(8,4), pady=2)
+                        value="color", command=self.on_gradient_change).grid(row=9, column=0, sticky="w", padx=(8,4), pady=2)
         ttk.Radiobutton(grp, text=T("bg_gradient_type_transparent"), variable=self.grad_type_var,
-                        value="transparent", command=self.on_gradient_change).grid(row=8, column=1, sticky="w", pady=2)
+                        value="transparent", command=self.on_gradient_change).grid(row=9, column=1, sticky="w", pady=2)
 
-        ttk.Label(grp, text=T("bg_gradient_color2_label")).grid(row=9, column=0, sticky="w", **pad)
+        ttk.Label(grp, text=T("bg_gradient_color2_label")).grid(row=10, column=0, sticky="w", **pad)
         self.grad_color2_btn = tk.Button(grp, text="        ", bg=grad.get("color2", "#000000"),
                                           relief="raised", command=self.pick_gradient_color2)
-        self.grad_color2_btn.grid(row=9, column=1, sticky="w", **pad)
+        self.grad_color2_btn.grid(row=10, column=1, sticky="w", **pad)
 
         self._grad_dir_options = [
             ("to bottom", "bg_gradient_to_bottom"), ("to top", "bg_gradient_to_top"),
             ("to right", "bg_gradient_to_right"), ("to left", "bg_gradient_to_left"),
         ]
-        ttk.Label(grp, text=T("bg_gradient_direction_label")).grid(row=10, column=0, sticky="w", **pad)
+        ttk.Label(grp, text=T("bg_gradient_direction_label")).grid(row=11, column=0, sticky="w", **pad)
         self.grad_dir_var = tk.StringVar(value=grad.get("direction", "to bottom"))
         dir_combo = ttk.Combobox(grp, textvariable=self.grad_dir_var,
                                   values=[T(k) for _, k in self._grad_dir_options], state="readonly", width=18)
-        dir_combo.grid(row=10, column=1, sticky="w", **pad)
+        dir_combo.grid(row=11, column=1, sticky="w", **pad)
         dir_combo.bind("<<ComboboxSelected>>", lambda e: self.on_gradient_change())
         return grp
 
     def _build_image_opacity_row(self, parent, row, pad, bg):
-        """Прозрачность изображения — показывается только если изображение загружено."""
+        """Прозрачность изображения и чекбокс покрытия портрета — только если изображение загружено."""
         if bg.get("image"):
             ttk.Label(parent, text=T("bg_image_opacity_label")).grid(row=row, column=0, sticky="w", **pad)
             self.bg_image_opacity_var = tk.DoubleVar(value=bg.get("image_opacity", 0.7) * 100)
@@ -1367,6 +1470,7 @@ class App:
             self.bg_image_opacity_scale.grid(row=row, column=1, sticky="ew", **pad)
             self.bg_image_opacity_value_label = ttk.Label(parent, text=f"{int(bg.get('image_opacity', 0.7) * 100)}%")
             self.bg_image_opacity_value_label.grid(row=row, column=2, sticky="w", **pad)
+
         else:
             self.bg_image_opacity_var = tk.DoubleVar(value=bg.get("image_opacity", 0.7) * 100)
             self.bg_image_opacity_value_label = ttk.Label(parent, text="")
@@ -1432,12 +1536,14 @@ class App:
         return grp
 
     def _build_plate_overlay_group(self, parent, row):
-        """Плашка под портретом убийцы."""
+        """Плашка под портретом убийцы — цвет, выравнивание, команда, сдвиг."""
         pad = {"padx": 8, "pady": 5}
         ov = STATE["portrait_overlay"]
         grp = ttk.LabelFrame(parent, text=T("overlay_group"))
         grp.grid(row=row, column=0, sticky="ew", padx=8, pady=8)
         grp.columnconfigure(1, weight=1)
+
+        # Цвет и прозрачность
         ttk.Label(grp, text=T("overlay_color_label")).grid(row=0, column=0, sticky="w", **pad)
         self.overlay_color_btn = tk.Button(grp, text="        ", bg=ov["color"], relief="raised",
                                             command=self.pick_overlay_color)
@@ -1449,6 +1555,8 @@ class App:
         self.overlay_opacity_scale.grid(row=1, column=1, sticky="ew", **pad)
         self.overlay_opacity_value_label = ttk.Label(grp, text=f"{int(ov['opacity'] * 100)}%")
         self.overlay_opacity_value_label.grid(row=1, column=2, sticky="w", **pad)
+
+        # Масштаб текста
         ttk.Label(grp, text=T("overlay_scale_label")).grid(row=2, column=0, sticky="w", **pad)
         self.overlay_scale_var = tk.DoubleVar(value=ov["text_scale"] * 100)
         self.overlay_scale_scale = tk.Scale(grp, from_=50, to=200, orient="horizontal",
@@ -1456,6 +1564,17 @@ class App:
         self.overlay_scale_scale.grid(row=2, column=1, sticky="ew", **pad)
         self.overlay_scale_value_label = ttk.Label(grp, text=f"{int(ov['text_scale'] * 100)}%")
         self.overlay_scale_value_label.grid(row=2, column=2, sticky="w", **pad)
+
+        # Команда (только в режиме турнир — show_team)
+        self.overlay_show_team_var = tk.BooleanVar(value=ov.get("show_team", False))
+        ttk.Checkbutton(grp, text=T("overlay_show_team_label"),
+                        variable=self.overlay_show_team_var,
+                        command=self.on_overlay_change).grid(row=4, column=0, columnspan=3, sticky="w", **pad)
+        ttk.Label(grp, text=T("overlay_team_custom_label")).grid(row=5, column=0, sticky="w", **pad)
+        self.overlay_team_custom_var = tk.StringVar(value=ov.get("team_custom", ""))
+        ttk.Entry(grp, textvariable=self.overlay_team_custom_var, width=20).grid(row=5, column=1, sticky="ew", **pad)
+        self.overlay_team_custom_var.trace_add("write", lambda *a: self.on_overlay_change())
+
         return grp
 
     def _build_bottom_plate_group(self, parent, row, mode):
@@ -1532,10 +1651,13 @@ class App:
         f.columnconfigure(0, weight=1)
 
         # 1. Фон + градиент
-        self._build_bg_group(f, row=0)
+        self._build_presets_group(f)
 
-        # 2. Портрет + иконка
-        self._build_portrait_group(f, row=1)
+        # 2. Фон + градиент
+        self._build_bg_group(f, row=1)
+
+        # 3. Портрет + иконка
+        self._build_portrait_group(f, row=2)
 
         # 3. WR/PB стиль надписей + масштаб текста + шрифт — объединено
         pad = {"padx": 8, "pady": 5}
@@ -1543,12 +1665,12 @@ class App:
         lf_data = STATE.get("ws_label_font", {})
 
         grp_ws_text = ttk.LabelFrame(f, text=T("ws_text_scale_group"))
-        grp_ws_text.grid(row=2, column=0, sticky="ew", padx=8, pady=8)
+        grp_ws_text.grid(row=3, column=0, sticky="ew", padx=8, pady=8)
         grp_ws_text.columnconfigure(1, weight=1)
 
         # Масштаб текста: название + убийца + WR
         self.ws_ts_vars = {}
-        for r, (key, lkey) in enumerate([("name", "ws_ts_name"), ("killer", "ws_ts_killer"), ("wr", "ws_ts_wr")]):
+        for r, (key, lkey) in enumerate([("name", "ws_ts_name"), ("killer", "ws_ts_killer")]):
             ttk.Label(grp_ws_text, text=T(lkey)).grid(row=r, column=0, sticky="w", **pad)
             var = tk.DoubleVar(value=ws_ts.get(key, 1.0) * 100)
             sc = tk.Scale(grp_ws_text, from_=50, to=200, orient="horizontal", variable=var,
@@ -1607,7 +1729,7 @@ class App:
         # 4. WR/PB плашка стиль (рамка)
         ws_style = STATE.get("ws_style", {})
         grp_ws_style = ttk.LabelFrame(f, text=T("ws_wr_plate_group"))
-        grp_ws_style.grid(row=3, column=0, sticky="ew", padx=8, pady=8)
+        grp_ws_style.grid(row=4, column=0, sticky="ew", padx=8, pady=8)
         grp_ws_style.columnconfigure(1, weight=1)
         ttk.Label(grp_ws_style, text=T("ws_wr_border_color_label")).grid(row=0, column=0, sticky="w", **pad)
         self.ws_wr_border_color_btn = tk.Button(grp_ws_style, text="        ",
@@ -1629,10 +1751,10 @@ class App:
                  showvalue=False, command=lambda v: self.on_ws_style_change()).grid(row=3, column=1, sticky="ew", **pad)
 
         # 5. Нижняя плашка
-        self._build_bottom_plate_group(f, row=4, mode="winstreak")
+        self._build_bottom_plate_group(f, row=5, mode="winstreak")
 
         # 6. Тень + gap
-        self._build_shadow_gap_group(f, row=5)
+        self._build_shadow_gap_group(f, row=6)
 
 
     def _build_appearance_scrims(self, f):
@@ -1641,18 +1763,21 @@ class App:
         pad = {"padx": 8, "pady": 5}
 
         # 1. Фон + градиент
-        self._build_bg_group(f, row=0)
+        self._build_presets_group(f)
 
-        # 2. Портрет + иконка
-        self._build_portrait_group(f, row=1)
+        # 2. Фон + градиент
+        self._build_bg_group(f, row=1)
+
+        # 3. Портрет + иконка
+        self._build_portrait_group(f, row=2)
 
         # 3. Плашка убийцы/игрока
-        self._build_plate_overlay_group(f, row=2)
+        self._build_plate_overlay_group(f, row=3)
 
         # 4. Строка "против кого"
         ss = STATE.get("scrims_style", {})
         grp_opp = ttk.LabelFrame(f, text=T("scrims_opponent_border_label"))
-        grp_opp.grid(row=3, column=0, sticky="ew", padx=8, pady=8)
+        grp_opp.grid(row=4, column=0, sticky="ew", padx=8, pady=8)
         grp_opp.columnconfigure(1, weight=1)
         self.scrims_border_var = tk.BooleanVar(value=ss.get("opponent_border", False))
         ttk.Checkbutton(grp_opp, text=T("scrims_opponent_border_label"), variable=self.scrims_border_var,
@@ -1686,7 +1811,7 @@ class App:
 
         # 5. Масштаб текста скримов
         grp_ts = ttk.LabelFrame(f, text=T("scrims_text_scale_group"))
-        grp_ts.grid(row=4, column=0, sticky="ew", padx=8, pady=8)
+        grp_ts.grid(row=5, column=0, sticky="ew", padx=8, pady=8)
         grp_ts.columnconfigure(1, weight=1)
         sc_ts = STATE.get("scrims_text_scale", {})
         self.scrims_ts_vars = {}
@@ -1701,10 +1826,10 @@ class App:
             self.scrims_ts_vars[key] = {"var": var, "label": lbl, "scale": sc}
 
         # 6. Тень + gap
-        self._build_shadow_gap_group(f, row=5)
+        self._build_shadow_gap_group(f, row=6)
 
         # 7. Нижняя плашка
-        self._build_bottom_plate_group(f, row=6, mode="scrims")
+        self._build_bottom_plate_group(f, row=7, mode="scrims")
 
 
     def _build_appearance_tournament(self, f):
@@ -1713,18 +1838,21 @@ class App:
         pad = {"padx": 8, "pady": 5}
 
         # 1. Фон + градиент
-        self._build_bg_group(f, row=0)
+        self._build_presets_group(f)
 
-        # 2. Портрет + иконка
-        self._build_portrait_group(f, row=1)
+        # 2. Фон + градиент
+        self._build_bg_group(f, row=1)
+
+        # 3. Портрет + иконка
+        self._build_portrait_group(f, row=2)
 
         # 3. Плашка убийцы/игрока
-        self._build_plate_overlay_group(f, row=2)
+        self._build_plate_overlay_group(f, row=3)
 
         # 4. Wincon
         wcs = STATE.get("wincon_style", {})
         grp_wc = ttk.LabelFrame(f, text=T("wincon_group"))
-        grp_wc.grid(row=3, column=0, sticky="ew", padx=8, pady=8)
+        grp_wc.grid(row=4, column=0, sticky="ew", padx=8, pady=8)
         grp_wc.columnconfigure(1, weight=1)
         self.wincon_diamond_use_team_color_var = tk.BooleanVar(value=wcs.get("diamond_use_team_color", True))
         ttk.Checkbutton(grp_wc, text=T("wincon_diamond_team_color_label"),
@@ -1760,7 +1888,7 @@ class App:
 
         # 5. Масштаб текста
         grp_ts = ttk.LabelFrame(f, text=T("text_scale_group"))
-        grp_ts.grid(row=4, column=0, sticky="ew", padx=8, pady=8)
+        grp_ts.grid(row=5, column=0, sticky="ew", padx=8, pady=8)
         grp_ts.columnconfigure(1, weight=1)
         ts = STATE.get("text_scale", {})
         self.text_scale_vars = {}
@@ -1782,16 +1910,17 @@ class App:
         # Регистр
         ttk.Label(grp_ts, text=T("label_case_label")).grid(row=4, column=0, sticky="w", **pad)
         self.label_case_var = tk.StringVar(value=STATE.get("label_case", "title"))
-        for idx_c, (c_val, c_key) in enumerate([("title", "label_case_title"), ("upper", "label_case_upper"), ("lower", "label_case_lower")]):
-            ttk.Radiobutton(grp_ts, text=T(c_key), variable=self.label_case_var, value=c_val,
-                            command=self.on_label_case_change).grid(row=4 + idx_c,
-                            column=1, sticky="w", **pad)
+        lc_frame = ttk.Frame(grp_ts)
+        lc_frame.grid(row=4, column=1, columnspan=2, sticky="w", **pad)
+        for c_val, c_key in [("title", "label_case_title"), ("upper", "label_case_upper"), ("lower", "label_case_lower")]:
+            ttk.Radiobutton(lc_frame, text=T(c_key), variable=self.label_case_var, value=c_val,
+                            command=self.on_label_case_change).pack(side="left", padx=(0, 10))
 
         # 6. Тень + gap
-        self._build_shadow_gap_group(f, row=5)
+        self._build_shadow_gap_group(f, row=6)
 
         # 7. Нижняя плашка
-        self._build_bottom_plate_group(f, row=6, mode="tournament")
+        self._build_bottom_plate_group(f, row=7, mode="tournament")
 
 
     def pick_bg_color(self):
@@ -1821,12 +1950,14 @@ class App:
             messagebox.showerror("Error", str(e))
             return
         STATE["background"]["image"] = fname
-        self.bg_image_label.configure(text=fname)
+        # Пересоздаём вкладку оформления чтобы появился ползунок прозрачности
+        self.build_appearance_tab()
         self.schedule_push()
 
     def clear_bg_image(self):
         STATE["background"]["image"] = ""
-        self.bg_image_label.configure(text=T("bg_image_none"))
+        # Пересоздаём вкладку оформления чтобы скрыть ползунок прозрачности
+        self.build_appearance_tab()
         self.schedule_push()
 
     def on_render_scale_change(self):
@@ -1865,6 +1996,15 @@ class App:
             pass
         self.schedule_push()
 
+    def on_bg_image_cover_portrait_change(self):
+        try:
+            val = self.bg_image_cover_portrait_var.get()
+            STATE["bg_image_cover_portrait"] = val
+            print(f"[DEBUG] bg_image_cover_portrait → {val}")
+        except AttributeError as e:
+            print(f"[DEBUG] bg_image_cover_portrait ERROR: {e}")
+        self.schedule_push()
+
     def on_bg_image_opacity_change(self):
         val = self.bg_image_opacity_var.get()
         STATE["background"]["image_opacity"] = round(val / 100, 2)
@@ -1895,16 +2035,36 @@ class App:
             self.schedule_push()
 
     def on_overlay_change(self):
-        op = self.overlay_opacity_var.get()
-        STATE["portrait_overlay"]["opacity"] = round(op / 100, 2)
-        self.overlay_opacity_value_label.configure(text=f"{int(op)}%")
-
-        sc = self.overlay_scale_var.get()
-        STATE["portrait_overlay"]["text_scale"] = round(sc / 100, 2)
-        self.overlay_scale_value_label.configure(text=f"{int(sc)}%")
-
-        STATE["portrait_overlay"]["show_team"] = self.overlay_show_team_var.get()
-        STATE["portrait_overlay"]["team_custom"] = self.overlay_team_custom_var.get().strip()
+        ov = STATE["portrait_overlay"]
+        try:
+            op = self.overlay_opacity_var.get()
+            ov["opacity"] = round(op / 100, 2)
+            self.overlay_opacity_value_label.configure(text=f"{int(op)}%")
+        except AttributeError:
+            pass
+        try:
+            sc = self.overlay_scale_var.get()
+            ov["text_scale"] = round(sc / 100, 2)
+            self.overlay_scale_value_label.configure(text=f"{int(sc)}%")
+        except AttributeError:
+            pass
+        try:
+            align = self.overlay_align_var.get()
+            ov["text_align"] = align
+            print(f"[DEBUG] text_align → {align!r}")
+        except AttributeError as e:
+            print(f"[DEBUG] text_align ERROR: {e}")
+        try:
+            ov["show_team"] = self.overlay_show_team_var.get()
+            ov["team_custom"] = self.overlay_team_custom_var.get().strip()
+        except AttributeError:
+            pass
+        try:
+            kb = self.overlay_killer_bottom_var.get()
+            ov["killer_bottom"] = kb
+            print(f"[DEBUG] killer_bottom → {kb}")
+        except AttributeError as e:
+            print(f"[DEBUG] killer_bottom ERROR: {e}")
         self.schedule_push()
 
     def pick_wincon_diamond_color(self):
@@ -1991,28 +2151,40 @@ class App:
 
     def on_ws_style_change(self):
         wc = STATE.setdefault("ws_style", {})
-        val = self.ws_wr_border_opacity_var.get()
-        wc["wr_border_opacity"] = round(val / 100, 2)
-        self.ws_wr_border_opacity_lbl.configure(text=f"{int(val)}%")
-        val2 = self.ws_wr_fill_opacity_var.get()
-        wc["wr_fill_opacity"] = round(val2 / 100, 2)
-        self.ws_wr_fill_opacity_lbl.configure(text=f"{int(val2)}%")
+        try:
+            val = self.ws_wr_border_opacity_var.get()
+            wc["wr_border_opacity"] = round(val / 100, 2)
+        except AttributeError:
+            pass
+        try:
+            val2 = self.ws_wr_fill_opacity_var.get()
+            wc["wr_fill_opacity"] = round(val2 / 100, 2)
+        except AttributeError:
+            pass
         self.schedule_push()
 
     def pick_ws_wr_border_color(self):
-        color = colorchooser.askcolor(color=STATE.get("ws_style", {}).get("wr_border_color", "#ffffff"),
-                                       title=T("ws_wr_border_color"))[1]
+        color = colorchooser.askcolor(
+            color=STATE.get("ws_style", {}).get("wr_border_color", "#ffffff"),
+            title=T("ws_wr_border_color_label"))[1]
         if color:
             STATE.setdefault("ws_style", {})["wr_border_color"] = color
-            self.ws_wr_border_btn.configure(bg=color)
+            try:
+                self.ws_wr_border_color_btn.configure(bg=color)
+            except AttributeError:
+                pass
             self.schedule_push()
 
     def pick_ws_wr_fill_color(self):
-        color = colorchooser.askcolor(color=STATE.get("ws_style", {}).get("wr_fill_color", "#ffffff"),
-                                       title=T("ws_wr_fill_color"))[1]
+        color = colorchooser.askcolor(
+            color=STATE.get("ws_style", {}).get("wr_fill_color", "#ffffff"),
+            title=T("ws_wr_fill_color_label"))[1]
         if color:
             STATE.setdefault("ws_style", {})["wr_fill_color"] = color
-            self.ws_wr_fill_btn.configure(bg=color)
+            try:
+                self.ws_wr_fill_color_btn.configure(bg=color)
+            except AttributeError:
+                pass
             self.schedule_push()
 
     def on_ws_ts_change(self, key):
@@ -2109,10 +2281,13 @@ class App:
         self.icons_path_label.grid(row=0, column=0, sticky="w", padx=6, pady=6)
 
         btns = ttk.Frame(group)
-        btns.grid(row=1, column=0, sticky="w", padx=6, pady=(0, 6))
+        btns.grid(row=1, column=0, sticky="w", padx=6, pady=(0, 4))
         ttk.Button(btns, text=T("icons_folder_browse"), command=self.on_browse_icons_folder).pack(side="left", padx=(0, 6))
         ttk.Button(btns, text=T("icons_folder_reset"), command=self.on_reset_icons_folder).pack(side="left", padx=(0, 6))
         ttk.Button(btns, text=T("icons_refresh_button"), command=self.on_refresh_icons).pack(side="left")
+
+        ttk.Label(group, text=T("icons_folder_hint"), foreground="#8a93a6",
+                  wraplength=420, justify="left").grid(row=2, column=0, sticky="w", padx=6, pady=(0, 8))
 
         self.icons_count_label = ttk.Label(f, text="")
         self.icons_count_label.grid(row=1, column=0, sticky="w", padx=8, pady=(8, 0))
@@ -2199,25 +2374,49 @@ class App:
             row.grid(row=idx, column=0, sticky="ew", pady=2)
             row.columnconfigure(1, weight=1)
 
+            # Строка 1: текст + время + удалить
             ttk.Label(row, text=T("comment_text_label")).grid(row=0, column=0, sticky="w", padx=(0, 4))
             text_var = tk.StringVar(value=c.get("text", ""))
             ttk.Entry(row, textvariable=text_var, width=40).grid(row=0, column=1, sticky="ew", padx=(0, 8))
-
             ttk.Label(row, text=T("comment_lifetime_label")).grid(row=0, column=2, sticky="e", padx=(0, 4))
             lifetime_var = tk.IntVar(value=c.get("lifetime", 5))
             ttk.Spinbox(row, from_=2, to=8, textvariable=lifetime_var, width=4,
                         command=lambda i=idx: self.on_comment_change(i)).grid(row=0, column=3, sticky="w")
-
             ttk.Button(row, text=T("remove_label"), width=3,
                        command=lambda i=idx: self.remove_comment(i)).grid(row=0, column=4, sticky="w", padx=(8, 0))
+
+            # Строка 2: пояснение + чекбоксы режимов
+            modes_frame = ttk.Frame(row)
+            modes_frame.grid(row=1, column=0, columnspan=5, sticky="w", padx=(0, 4), pady=(2, 6))
+            ttk.Label(modes_frame, text=T("comment_modes_label"),
+                      foreground="#8a93a6").pack(side="left", padx=(0, 8))
+            modes = c.get("modes", {"tournament": True, "winstreak": True, "scrims": True})
+            mode_vars = {}
+            for mode_key, mode_lbl in [
+                ("tournament", T("overlay_tournament")),
+                ("winstreak",  T("overlay_winstreak")),
+                ("scrims",     T("overlay_scrims")),
+            ]:
+                var = tk.BooleanVar(value=modes.get(mode_key, True))
+                ttk.Checkbutton(modes_frame, text=mode_lbl, variable=var,
+                                command=lambda i=idx: self.on_comment_change(i)).pack(side="left", padx=(0, 12))
+                mode_vars[mode_key] = var
 
             text_var.trace_add("write", lambda *a, i=idx: self.on_comment_change(i))
             lifetime_var.trace_add("write", lambda *a, i=idx: self.on_comment_change(i))
 
-            self.comment_rows.append({"text_var": text_var, "lifetime_var": lifetime_var})
+            self.comment_rows.append({
+                "text_var": text_var,
+                "lifetime_var": lifetime_var,
+                "mode_vars": mode_vars,
+            })
 
     def add_comment(self):
-        STATE["comments"].append({"text": "", "lifetime": 5})
+        STATE["comments"].append({
+            "text": "",
+            "lifetime": 5,
+            "modes": {"tournament": True, "winstreak": True, "scrims": True},
+        })
         self.build_comment_rows()
         self.schedule_push()
 
@@ -2236,7 +2435,8 @@ class App:
             lifetime = max(2, min(8, int(row["lifetime_var"].get())))
         except Exception:
             lifetime = 5
-        STATE["comments"][idx] = {"text": text, "lifetime": lifetime}
+        modes = {k: v.get() for k, v in row["mode_vars"].items()}
+        STATE["comments"][idx] = {"text": text, "lifetime": lifetime, "modes": modes}
         self.schedule_push()
 
     # ------------------------------------------------------------------
@@ -2619,6 +2819,7 @@ class App:
         self.ws_killer_combo.grid(row=2, column=1, sticky="ew", **pad)
         setup_autocomplete(self.ws_killer_combo, lambda: list(self.killer_map.keys()))
         self.ws_killer_var.trace_add("write", lambda *a: self.on_ws_field_change())
+        self.ws_killer_combo.bind("<<ComboboxSelected>>", lambda e: self.on_ws_killer_selected())
         if streak["side"] == "survivor":
             self.ws_killer_combo.configure(state="disabled")
 
@@ -2670,6 +2871,11 @@ class App:
             pass
         save_winstreaks(ws_data)
         return ws_data
+
+    def on_ws_killer_selected(self):
+        """Вызывается при выборе убийцы из списка — мгновенное обновление."""
+        self._save_ws_field()
+        push_update()
 
     def on_ws_field_change(self):
         self._save_ws_field()
@@ -2772,7 +2978,8 @@ class App:
         save_winstreaks(ws_data)
         self.ws_score_label.configure(text=str(streak["current_score"]))
         self.ws_pb_label.configure(text=str(streak["personal_best"]))
-        self.schedule_push()
+        # Мгновенное обновление — не через schedule_push
+        push_update()
 
     def on_ws_reset(self):
         import datetime
@@ -2900,12 +3107,6 @@ class App:
         setup_autocomplete(self.scrims_killer_combo, lambda: list(self.killer_map.keys()))
         self.scrims_killer_var.trace_add("write", lambda *a: self.on_scrims_field_change())
 
-        # Ник игрока
-        ttk.Label(main, text=T("scrims_nick_label")).grid(row=3, column=0, sticky="w", **pad)
-        self.scrims_nick_var = tk.StringVar(value=sc.get("player_nick", ""))
-        ttk.Entry(main, textvariable=self.scrims_nick_var, width=24).grid(row=3, column=1, sticky="ew", **pad)
-        self.scrims_nick_var.trace_add("write", lambda *a: self.on_scrims_field_change())
-
         # Показывать плашку
         self.scrims_show_overlay_var = tk.BooleanVar(value=sc.get("show_overlay", True))
         ttk.Checkbutton(main, text=T("scrims_show_overlay_label"), variable=self.scrims_show_overlay_var,
@@ -2942,7 +3143,7 @@ class App:
         sc["format_type"] = self.scrims_format_type_var.get()
         sc["pugs"] = self.scrims_pugs_var.get()
         sc["killer"] = self.scrims_killer_var.get().strip()
-        sc["player_nick"] = self.scrims_nick_var.get().strip()
+        sc["player_nick"] = getattr(self.scrims_nick_var, '_v', '') if hasattr(self, 'scrims_nick_var') else sc.get("player_nick", "")
         sc["show_overlay"] = self.scrims_show_overlay_var.get()
         sc["balance"] = self.scrims_balance_var.get().strip()
         sc["opponent"] = self.scrims_opponent_var.get().strip()
